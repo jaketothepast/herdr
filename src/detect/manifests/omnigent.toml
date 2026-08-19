@@ -1,0 +1,82 @@
+id = "omnigent"
+version = "2026.08.18.1"
+min_engine_version = 1
+updated_at = "2026-08-18T00:00:00Z"
+aliases = ["omni"]
+
+# Omnigent's REPL pins a prompt block at the bottom of the screen: an activity
+# row (a braille spinner plus "working" while a turn is in flight, blank when
+# idle), a horizontal bar, the "❯" input marker, and a bottom toolbar that ends
+# with a right-aligned state badge — "state: running ⠹" / "state: N agents
+# running ⠹" while busy and "state: sleeping" when idle. Policy approval
+# prompts and form-field elicitations print into the scrollback directly above
+# the pinned block and park the turn until answered, so they are read from a
+# bounded bottom window rather than the whole recent buffer.
+
+[[rules]]
+id = "approval_prompt_blocker"
+state = "blocked"
+priority = 980
+region = "bottom_non_empty_lines(14)"
+visible_blocker = true
+contains = ["approval required"]
+any = [
+  { contains = ["y = approve once"] },
+  { contains = ["a = approve always"] },
+  { contains = ["n = refuse"] },
+  { contains = ["approve:"] },
+]
+
+[[rules]]
+id = "form_field_blocker"
+state = "blocked"
+priority = 970
+region = "bottom_non_empty_lines(10)"
+visible_blocker = true
+contains = ["is required — enter a value (esc cancels)"]
+
+[[rules]]
+id = "picker_menu_blocker"
+state = "blocked"
+priority = 960
+region = "bottom_non_empty_lines(6)"
+visible_blocker = true
+any = [
+  { contains = ["enter resume", "q/esc cancel"] },
+  { contains = ["enter confirm", "esc accept current"] },
+]
+
+[[rules]]
+id = "state_badge_working"
+state = "working"
+priority = 900
+region = "bottom_non_empty_lines(3)"
+visible_working = true
+any = [
+  { contains = ["state: running"] },
+  { regex = ['state: \d+ agents? running'] },
+]
+
+[[rules]]
+id = "activity_row_working"
+state = "working"
+priority = 890
+region = "bottom_non_empty_lines(6)"
+visible_working = true
+line_regex = ['^\s*[\x{2800}-\x{28FF}] working\s*$']
+
+[[rules]]
+id = "launch_spinner_working"
+state = "working"
+priority = 880
+region = "bottom_non_empty_lines(2)"
+visible_working = true
+line_regex = ['(?i)^[\x{2800}-\x{28FF}] (starting|preparing|launching)']
+
+[[rules]]
+id = "state_badge_idle"
+state = "idle"
+priority = 850
+region = "bottom_non_empty_lines(3)"
+visible_idle = true
+contains = ["state: sleeping"]
