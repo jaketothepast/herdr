@@ -360,6 +360,62 @@ fn devin_manifest_detects_idle_working_and_blocked_states() {
 }
 
 #[test]
+fn omnigent_manifest_detects_idle_working_and_blocked_states() {
+    let idle = explain(
+        Agent::Omnigent,
+        "Try asking debby to spawn the following sub-agents!\n\n ❯ \n── debby · ready  /help help · Ctrl+O debug · Ctrl+T show tools · Esc cancel · Ctrl+C exit ───── state: sleeping ",
+    );
+    assert_eq!(idle.state, AgentState::Idle);
+    assert!(idle.visible_idle);
+
+    let working = explain(
+        Agent::Omnigent,
+        "I'll start by reading the config.\n\n ⠹ working\n──────────────────────────────\n ❯ \n── debby · streaming… 12s  /help help · Ctrl+O debug · Ctrl+T show tools · Esc cancel · Ctrl+C exit ─ state: running ⠹ ",
+    );
+    assert_eq!(working.state, AgentState::Working);
+    assert!(working.visible_working);
+
+    let subagents_working = explain(
+        Agent::Omnigent,
+        " ❯ \n── polly · ready  /help help · ↓ agents · Ctrl+O debug · Esc cancel · Ctrl+C exit ── state: 2 agents running ⠧ ",
+    );
+    assert_eq!(subagents_working.state, AgentState::Working);
+    assert!(subagents_working.visible_working);
+
+    let single_subagent_working = explain(
+        Agent::Omnigent,
+        " ❯ \n── polly · ready  /help help · ↓ agents · Ctrl+O debug · Esc cancel · Ctrl+C exit ── state: 1 agent running ⠧ ",
+    );
+    assert_eq!(single_subagent_working.state, AgentState::Working);
+    assert!(single_subagent_working.visible_working);
+
+    let launch_spinner = explain(Agent::Omnigent, "⠧ Starting the local server…");
+    assert_eq!(launch_spinner.state, AgentState::Working);
+    assert!(launch_spinner.visible_working);
+
+    let approval_prompt = explain(
+        Agent::Omnigent,
+        " ⚠ approval required · tool_call\n   policy: shell_guard\n   reason: rm targets a path outside the workspace\n   y = approve once, a = approve always (this session), n = refuse\n ⠹ working\n──────────────────────────────\n ❯ \n── debby · streaming… 45s  /help help · Esc cancel · Ctrl+C exit ─ state: running ⠹ ",
+    );
+    assert_eq!(approval_prompt.state, AgentState::Blocked);
+    assert!(approval_prompt.visible_blocker);
+
+    let form_field_prompt = explain(
+        Agent::Omnigent,
+        "     ↳ api_key is required — enter a value (Esc cancels)\n ❯ \n── debby · ready  /help help · Esc cancel · Ctrl+C exit ───── state: sleeping ",
+    );
+    assert_eq!(form_field_prompt.state, AgentState::Blocked);
+    assert!(form_field_prompt.visible_blocker);
+
+    let resume_picker = explain(
+        Agent::Omnigent,
+        "  Resume a conversation\n\n  1  debby · 2h ago · fix pane focus\n\n  Keys:  ↑/↓ move  ·  Enter resume  ·  n/p page  ·  q/Esc cancel",
+    );
+    assert_eq!(resume_picker.state, AgentState::Blocked);
+    assert!(resume_picker.visible_blocker);
+}
+
+#[test]
 fn manifest_validation_rejects_unknown_fields_empty_rules_invalid_regions_and_regexes() {
     assert!(parse_manifest(
         r#"

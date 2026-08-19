@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Added Omnigent detection for idle, working, and approval-blocked states, including its bundled debby and polly agents and sessions launched through `omni`.
+
 ## [0.8.1] - 2026-08-18
 
 ### Added
